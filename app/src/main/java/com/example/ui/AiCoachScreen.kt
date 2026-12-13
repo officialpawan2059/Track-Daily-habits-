@@ -284,7 +284,14 @@ fun AiCoachScreen(
                 }
 
                 is AiSuggestionsUiState.Success -> {
-                    items(aiState.suggestions, key = { "${it.habitType.name}_${it.title}" }) { suggestion ->
+                    items(
+                        count = aiState.suggestions.size,
+                        key = { index ->
+                            val s = aiState.suggestions[index]
+                            "${index}_${s.habitType.name}_${s.title}"
+                        }
+                    ) { index ->
+                        val suggestion = aiState.suggestions[index]
                         val isAdded = addedTitles.contains(suggestion.title) ||
                             state.habits.any { it.title.equals(suggestion.title, ignoreCase = true) }
                         SuggestionCard(

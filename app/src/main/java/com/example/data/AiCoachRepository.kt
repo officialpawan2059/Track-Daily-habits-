@@ -187,7 +187,7 @@ class AiCoachRepository {
             throw IllegalStateException("Gemini returned an empty response.")
         }
 
-        val root = JSONObject(rawJson)
+        val root = JSONObject(extractJsonObject(rawJson))
         val array = root.getJSONArray("suggestions")
         return (0 until array.length()).map { idx ->
             val obj = array.getJSONObject(idx)
@@ -246,7 +246,7 @@ class AiCoachRepository {
             throw IllegalStateException("Gemini returned an empty weekly summary.")
         }
 
-        val root = JSONObject(rawJson)
+        val root = JSONObject(extractJsonObject(rawJson))
         val highlightsArr = root.optJSONArray("highlights")
         val highlights = if (highlightsArr != null) {
             (0 until highlightsArr.length()).mapNotNull { i ->
@@ -262,5 +262,12 @@ class AiCoachRepository {
             highlights = highlights,
             actionTip = root.optString("actionTip", "").trim()
         )
+    }
+
+    private fun extractJsonObject(raw: String): String {
+        val trimmed = raw.trim()
+        val start = trimmed.indexOf('{')
+        val end = trimmed.lastIndexOf('}')
+        return if (start >= 0 && end > start) trimmed.substring(start, end + 1) else trimmed
     }
 }

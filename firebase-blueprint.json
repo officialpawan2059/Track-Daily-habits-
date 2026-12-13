@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user DailyGoal preferences including midnight/1AM daily reset hour, language preference, and starter habit seeding flag.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the owner."
+        },
+        "resetHour": {
+          "type": "integer",
+          "description": "Hour of day (0 = midnight 12:00 AM, 1 = 1:00 AM, up to 4 = 4:00 AM) when daily logs reset."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["EN", "HI", "HINGLISH"],
+          "description": "Preferred UI and AI coaching language (EN = English, HINGLISH/HI = Hinglish)."
+        },
+        "starterSeeded": {
+          "type": "boolean",
+          "description": "Whether initial starter good/bad habits have been seeded for this user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": ["userId", "resetHour", "language", "starterSeeded", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A user-defined good or bad habit tracked daily and summarized weekly.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Habit display name (1 to 60 characters)."
+        },
+        "habitType": {
+          "type": "string",
+          "enum": ["GOOD", "BAD"],
+          "description": "Whether the habit is positive (GOOD) or undesirable (BAD)."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit (e.g., drinks, sessions, chapters, days)."
+        },
+        "dailyTarget": {
+          "type": "integer",
+          "description": "Daily target count for GOOD habits (>=1) or daily max limit for BAD habits (>=0)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Habit category label (e.g., Health, Fitness, Learning, Lifestyle)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the habit is actively shown on the daily tracker."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": ["userId", "title", "habitType", "unit", "dailyTarget", "category", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Daily tally for a specific habit on a logical date (accounting for user's midnight/1AM reset cutoff).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the owner."
+        },
+        "habitId": {
+          "type": "string",
+          "description": "ID of the parent Habit document."
+        },
+        "logicalDate": {
+          "type": "string",
+          "description": "Logical date key in YYYY-MM-DD format."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Logged count or ml total for that habit on that logical day (0 to 10000)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note for the day's entry (0 to 200 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": ["userId", "habitId", "logicalDate", "count", "note", "createdAt", "updatedAt"]
+    },
+    "WeeklyReview": {
+      "title": "WeeklyReview",
+      "description": "Saved Gemini AI weekly coaching summary and green/red status for a 7-day Monday-Sunday window.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the owner."
+        },
+        "weekStart": {
+          "type": "string",
+          "description": "Monday start date of the 7-day week (YYYY-MM-DD)."
+        },
+        "weekEnd": {
+          "type": "string",
+          "description": "Sunday end date of the 7-day week (YYYY-MM-DD)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["GREEN", "RED"],
+          "description": "Overall performance badge for the week."
+        },
+        "headline": {
+          "type": "string",
+          "description": "Short coaching headline."
+        },
+        "summaryText": {
+          "type": "string",
+          "description": "Detailed AI weekly summary comparing good/bad habits and week-over-week progress."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to 10 concise bullet highlights."
+        },
+        "actionTip": {
+          "type": "string",
+          "description": "Actionable recommendation for the upcoming week."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": ["userId", "weekStart", "weekEnd", "status", "headline", "summaryText", "highlights", "actionTip", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user settings document."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User's good and bad habits."
+    },
+    "/users/{userId}/habitLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily habit counts keyed by logicalDate_habitId."
+    },
+    "/users/{userId}/weeklyReviews/{weekId}": {
+      "schema": { "$ref": "#/entities/WeeklyReview" },
+      "description": "Gemini AI 7-day weekly performance reviews keyed by weekStart."
+    }
+  }
+}

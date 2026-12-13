@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">DailyGoal</string>
+    <string name="auth_hero_description">DailyGoal sunrise balance artwork</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_weekly">Weekly</string>
+    <string name="tab_coach">AI Coach</string>
+    <string name="add_habit">Add Habit</string>
+</resources>

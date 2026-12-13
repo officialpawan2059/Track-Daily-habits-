@@ -1,0 +1,436 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.AuthScreen
+import com.example.auth.signOut
+import com.example.core.configureAppCheck
+import com.example.core.copyFor
+import com.example.data.AiCoachRepository
+import com.example.data.AppLanguage
+import com.example.data.Habit
+import com.example.data.HabitRepository
+import com.example.ui.AddEditHabitSheet
+import com.example.ui.AiCoachScreen
+import com.example.ui.DashboardUiState
+import com.example.ui.HabitPulseViewModel
+import com.example.ui.SettingsSheet
+import com.example.ui.TodayScreen
+import com.example.ui.WeeklyScreen
+import com.example.ui.theme.GlassWhiteStrong
+import com.example.ui.theme.HabitPulseTheme
+import com.example.ui.theme.LocalHabitColors
+import com.example.ui.theme.WhiteGlassBackdrop
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+
+private enum class HabitTab(
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+) {
+    TODAY(R.string.tab_today, Icons.Rounded.Today, Icons.Outlined.Today, "nav_today"),
+    WEEKLY(R.string.tab_weekly, Icons.Rounded.BarChart, Icons.Outlined.BarChart, "nav_weekly"),
+    COACH(R.string.tab_coach, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_coach")
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        configureAppCheck(this, intent)
+        enableEdgeToEdge()
+
+        setContent {
+            HabitPulseTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    AppContent()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppContent() {
+    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(
+            onAuthSuccess = {
+                currentUser = Firebase.auth.currentUser
+            }
+        )
+    } else {
+        val uid = user.uid
+        key(uid) {
+            HabitPulseAuthenticatedApp(
+                currentUserId = uid,
+                userEmail = user.email
+            )
+        }
+    }
+}
+
+@Composable
+private fun HabitPulseAuthenticatedApp(
+    currentUserId: String,
+    userEmail: String?
+) {
+    val viewModel: HabitPulseViewModel = viewModel(
+        key = currentUserId,
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                HabitPulseViewModel(
+                    repository = HabitRepository(db),
+                    aiRepository = AiCoachRepository(),
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiSuggestionsState by viewModel.aiSuggestionsState.collectAsStateWithLifecycle()
+    val weeklyAiState by viewModel.weeklyAiState.collectAsStateWithLifecycle()
+    val addedTitles by viewModel.addedSuggestionTitles.collectAsStateWithLifecycle()
+    val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val habitColors = LocalHabitColors.current
+
+    var selectedTab by rememberSaveable { mutableStateOf(HabitTab.TODAY) }
+    var showAddHabitSheet by remember { mutableStateOf(false) }
+    var editingHabit by remember { mutableStateOf<Habit?>(null) }
+    var showSettingsSheet by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = selectedTab != HabitTab.TODAY) {
+        selectedTab = HabitTab.TODAY
+    }
+
+    LaunchedEffect(bannerMessage) {
+        val msg = bannerMessage
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearBanner()
+        }
+    }
+
+    val activeLanguage = (uiState as? DashboardUiState.Success)?.settings?.languageEnum() ?: AppLanguage.EN
+    val navCopy = copyFor(activeLanguage)
+
+    WhiteGlassBackdrop {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useRail = maxWidth >= 600.dp
+
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    if (!useRail) {
+                        NavigationBar(
+                            containerColor = GlassWhiteStrong,
+                            tonalElevation = 0.dp
+                        ) {
+                            HabitTab.entries.forEach { tab ->
+                                val selected = selectedTab == tab
+                                val labelText = when (tab) {
+                                    HabitTab.TODAY -> navCopy.tabToday
+                                    HabitTab.WEEKLY -> navCopy.tabWeekly
+                                    HabitTab.COACH -> navCopy.tabCoach
+                                }
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { selectedTab = tab },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = labelText
+                                        )
+                                    },
+                                    label = { Text(labelText) },
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
+                            }
+                        }
+                    }
+                },
+                floatingActionButton = {
+                    if (selectedTab == HabitTab.TODAY && uiState is DashboardUiState.Success) {
+                        FloatingActionButton(
+                            onClick = {
+                                editingHabit = null
+                                showAddHabitSheet = true
+                            },
+                            containerColor = habitColors.good,
+                            contentColor = Color.White,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.testTag("add_habit_fab")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.add_habit)
+                            )
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (useRail) {
+                        NavigationRail(containerColor = GlassWhiteStrong) {
+                            HabitTab.entries.forEach { tab ->
+                                val selected = selectedTab == tab
+                                val labelText = when (tab) {
+                                    HabitTab.TODAY -> navCopy.tabToday
+                                    HabitTab.WEEKLY -> navCopy.tabWeekly
+                                    HabitTab.COACH -> navCopy.tabCoach
+                                }
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { selectedTab = tab },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = labelText
+                                        )
+                                    },
+                                    label = { Text(labelText) },
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
+                            }
+                        }
+                    }
+
+                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                        when (val state = uiState) {
+                            is DashboardUiState.Loading -> {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = habitColors.good)
+                                }
+                            }
+
+                            is DashboardUiState.Error -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = state.message,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = habitColors.bad
+                                    )
+                                }
+                            }
+
+                            is DashboardUiState.Success -> {
+                                when (selectedTab) {
+                                    HabitTab.TODAY -> {
+                                        TodayScreen(
+                                            state = state,
+                                            onAdjustCount = { habitId, delta ->
+                                                viewModel.adjustHabitCount(habitId, state.logicalToday, delta)
+                                            },
+                                            onEditHabit = { habit ->
+                                                editingHabit = habit
+                                                showAddHabitSheet = true
+                                            },
+                                            onOpenSettings = { showSettingsSheet = true },
+                                            onOpenAiCoach = { selectedTab = HabitTab.COACH },
+                                            onSelectLanguage = { lang ->
+                                                viewModel.updateSettings(
+                                                    resetHour = state.settings.resetHour.toInt(),
+                                                    language = lang
+                                                )
+                                            }
+                                        )
+                                    }
+
+                                    HabitTab.WEEKLY -> {
+                                        WeeklyScreen(
+                                            state = state,
+                                            weeklyAiState = weeklyAiState,
+                                            onSelectWeekOffset = viewModel::selectWeekOffset,
+                                            onGenerateAiReview = {
+                                                viewModel.generateWeeklyAiSummary(
+                                                    report = state.weeklyReport,
+                                                    language = state.settings.languageEnum()
+                                                )
+                                            }
+                                        )
+                                    }
+
+                                    HabitTab.COACH -> {
+                                        AiCoachScreen(
+                                            state = state,
+                                            aiState = aiSuggestionsState,
+                                            addedTitles = addedTitles,
+                                            onAskGemini = { prompt ->
+                                                viewModel.requestHabitSuggestions(
+                                                    userPrompt = prompt,
+                                                    existingHabits = state.habits,
+                                                    language = state.settings.languageEnum()
+                                                )
+                                            },
+                                            onAddSuggestion = { suggestion ->
+                                                viewModel.acceptSuggestion(
+                                                    suggestion = suggestion,
+                                                    nextSortOrder = state.habits.size
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+
+                                if (showAddHabitSheet) {
+                                    AddEditHabitSheet(
+                                        editingHabit = editingHabit,
+                                        onDismiss = {
+                                            showAddHabitSheet = false
+                                            editingHabit = null
+                                        },
+                                        onSave = { title, type, unit, dailyTarget, category ->
+                                            val existing = editingHabit
+                                            if (existing != null) {
+                                                viewModel.updateHabit(
+                                                    habitId = existing.id,
+                                                    title = title,
+                                                    type = type,
+                                                    unit = unit,
+                                                    dailyTarget = dailyTarget,
+                                                    category = category
+                                                )
+                                            } else {
+                                                viewModel.addHabit(
+                                                    title = title,
+                                                    type = type,
+                                                    unit = unit,
+                                                    dailyTarget = dailyTarget,
+                                                    category = category,
+                                                    nextSortOrder = state.habits.size
+                                                )
+                                            }
+                                            showAddHabitSheet = false
+                                            editingHabit = null
+                                        },
+                                        onDelete = { habitId ->
+                                            viewModel.deleteHabit(habitId)
+                                            showAddHabitSheet = false
+                                            editingHabit = null
+                                        }
+                                    )
+                                }
+
+                                if (showSettingsSheet) {
+                                    SettingsSheet(
+                                        settings = state.settings,
+                                        userEmail = userEmail,
+                                        onDismiss = { showSettingsSheet = false },
+                                        onSaveSettings = { resetHour, language ->
+                                            viewModel.updateSettings(resetHour, language)
+                                        },
+                                        onSignOut = {
+                                            showSettingsSheet = false
+                                            signOut(
+                                                credentialManager = credentialManager,
+                                                scope = scope
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

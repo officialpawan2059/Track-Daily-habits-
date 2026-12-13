@@ -1,0 +1,6 @@
+{
+  "name": "DailyGoal",
+  "description": "Track daily good and bad habits with midnight reset, 7-day green/red weekly summaries, and Gemini AI habit suggestions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

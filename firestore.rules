@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidCreateTimestamps() {
+      return incoming().createdAt is timestamp &&
+             incoming().createdAt <= request.time &&
+             incoming().updatedAt is timestamp &&
+             incoming().updatedAt <= request.time;
+    }
+
+    function isValidUpdateTimestamps() {
+      return incoming().createdAt == existing().createdAt &&
+             incoming().updatedAt is timestamp &&
+             incoming().updatedAt <= request.time;
+    }
+
+    // --- Entity Validators ---
+    function isValidUserSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.resetHour is int &&
+             data.resetHour >= 0 &&
+             data.resetHour <= 4 &&
+             data.language in ['EN', 'HI', 'HINGLISH'] &&
+             data.starterSeeded is bool;
+    }
+
+    function isValidHabit(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 60 &&
+             data.habitType in ['GOOD', 'BAD'] &&
+             data.unit is string &&
+             data.unit.size() >= 1 &&
+             data.unit.size() <= 20 &&
+             data.dailyTarget is int &&
+             data.dailyTarget >= 0 &&
+             data.dailyTarget <= 100 &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 30 &&
+             data.active is bool &&
+             data.sortOrder is int &&
+             data.sortOrder >= 0 &&
+             data.sortOrder <= 1000;
+    }
+
+    function isValidHabitLog(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             isValidId(data.habitId) &&
+             isValidDateStr(data.logicalDate) &&
+             data.count is int &&
+             data.count >= 0 &&
+             data.count <= 10000 &&
+             data.note is string &&
+             data.note.size() <= 200;
+    }
+
+    function isValidWeeklyReview(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             isValidDateStr(data.weekStart) &&
+             isValidDateStr(data.weekEnd) &&
+             data.status in ['GREEN', 'RED'] &&
+             data.headline is string &&
+             data.headline.size() >= 1 &&
+             data.headline.size() <= 160 &&
+             data.summaryText is string &&
+             data.summaryText.size() >= 1 &&
+             data.summaryText.size() <= 2500 &&
+             data.highlights is list &&
+             data.highlights.size() <= 10 &&
+             (data.highlights.size() == 0 || data.highlights[0] is string) &&
+             data.actionTip is string &&
+             data.actionTip.size() >= 1 &&
+             data.actionTip.size() <= 500;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'resetHour', 'language', 'starterSeeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'resetHour', 'language', 'starterSeeded', 'createdAt', 'updatedAt']) &&
+                       isValidCreateTimestamps() &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidUpdateTimestamps() &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['resetHour', 'language', 'starterSeeded', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(habitId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'habitType', 'unit', 'dailyTarget', 'category', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'habitType', 'unit', 'dailyTarget', 'category', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps() &&
+                         isValidHabit(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(habitId) &&
+                         isValidHabit(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidUpdateTimestamps() &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'habitType', 'unit', 'dailyTarget', 'category', 'active', 'sortOrder', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      match /habitLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'habitId', 'logicalDate', 'count', 'note', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'habitId', 'logicalDate', 'count', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps() &&
+                         isValidHabitLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidHabitLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().habitId == existing().habitId &&
+                         incoming().logicalDate == existing().logicalDate &&
+                         isValidUpdateTimestamps() &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['count', 'note', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /weeklyReviews/{weekId} {
+        allow get: if isOwner(userId) && isValidId(weekId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(weekId) &&
+                         incoming().keys().hasAll(['userId', 'weekStart', 'weekEnd', 'status', 'headline', 'summaryText', 'highlights', 'actionTip', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'weekStart', 'weekEnd', 'status', 'headline', 'summaryText', 'highlights', 'actionTip', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps() &&
+                         isValidWeeklyReview(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(weekId) &&
+                         isValidWeeklyReview(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().weekStart == existing().weekStart &&
+                         incoming().weekEnd == existing().weekEnd &&
+                         isValidUpdateTimestamps() &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'headline', 'summaryText', 'highlights', 'actionTip', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(weekId);
+      }
+    }
+  }
+}

@@ -1,7 +1,9 @@
 package com.example.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,8 +33,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +59,10 @@ import com.example.data.HabitType
 import com.example.data.HabitWeeklyComparison
 import com.example.data.WeekStatus
 import com.example.ui.theme.GlassCard
+import com.example.ui.theme.GlassRecessedTrack
+import com.example.ui.theme.GlassSheenTop
+import com.example.ui.theme.GlassSpecHighlight
+import com.example.ui.theme.LiquidGlassPillButton
 import com.example.ui.theme.LocalHabitColors
 import com.example.ui.theme.OasisGreen
 import com.example.ui.theme.OasisGreenDeep
@@ -87,8 +93,9 @@ fun WeeklyScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+                .widthIn(max = 680.dp)
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "week_nav") {
@@ -169,8 +176,22 @@ fun WeeklyScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(30.dp))
                         .background(Brush.linearGradient(gradientColors))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.24f), Color.Transparent)
+                            )
+                        )
+                        .border(
+                            BorderStroke(
+                                1.4.dp,
+                                Brush.linearGradient(
+                                    listOf(GlassSpecHighlight.copy(alpha = 0.78f), Color.White.copy(alpha = 0.2f))
+                                )
+                            ),
+                            RoundedCornerShape(30.dp)
+                        )
                         .padding(20.dp)
                         .testTag("weekly_verdict_card")
                 ) {
@@ -383,37 +404,57 @@ fun WeeklyScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                         }
 
-                        Button(
-                            onClick = onGenerateAiReview,
-                            enabled = weeklyAiState !is WeeklyAiUiState.Loading,
-                            shape = RoundedCornerShape(50.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = habitColors.good,
-                                contentColor = Color.White
-                            ),
+                        LiquidGlassPillButton(
+                            onClick = {
+                                if (weeklyAiState !is WeeklyAiUiState.Loading) {
+                                    onGenerateAiReview()
+                                }
+                            },
+                            containerColor = if (weeklyAiState is WeeklyAiUiState.Loading) {
+                                habitColors.good.copy(alpha = 0.65f)
+                            } else {
+                                habitColors.good
+                            },
+                            accentBorderColor = GlassSpecHighlight,
+                            elevation = 6.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 50.dp)
                                 .testTag("generate_weekly_ai_button")
                         ) {
-                            if (weeklyAiState is WeeklyAiUiState.Loading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = Color.White
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(copy.analyzing7Days)
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (review == null) copy.generateWeeklyBtn else copy.refreshWeeklyBtn
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (weeklyAiState is WeeklyAiUiState.Loading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color.White
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = copy.analyzing7Days,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (review == null) copy.generateWeeklyBtn else copy.refreshWeeklyBtn,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White
+                                    )
+                                }
                             }
                         }
                     }

@@ -3,7 +3,9 @@ package com.example.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,8 +40,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SmokingRooms
 import androidx.compose.material.icons.rounded.SportsBar
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -59,23 +62,28 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.core.AppCopy
 import com.example.core.DateLogic
 import com.example.core.copyFor
 import com.example.data.AppLanguage
 import com.example.data.Habit
 import com.example.data.HabitType
+import com.example.ui.theme.GlassActiveThumb
 import com.example.ui.theme.GlassCard
-import com.example.ui.theme.GoldRingPure
+import com.example.ui.theme.GlassRecessedTrack
+import com.example.ui.theme.GlassSpecHighlight
+import com.example.ui.theme.LiquidGlassPillButton
 import com.example.ui.theme.LocalHabitColors
 import com.example.ui.theme.MontserratFamily
 import com.example.ui.theme.OasisGreen
-import com.example.ui.theme.OasisPillSurface
 import com.example.ui.theme.SmokeRedDarkBg
 import com.example.ui.theme.SmokeRedLightBg
 import com.example.ui.theme.SpaceGroteskFamily
@@ -122,8 +130,9 @@ fun TodayScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+                .widthIn(max = 680.dp)
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Oasis Photo-Matched Header with Pure White Golden-Ring Goal Logo + EN/Hinglish Switcher
@@ -139,45 +148,20 @@ fun TodayScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            // Full white circle logo with thin glowing golden ring & light-green 'goal'
+                            // User's custom 3D Liquid Glass Calendar App Logo
                             Surface(
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(14.dp),
                                 color = Color.White,
-                                shadowElevation = 4.dp,
-                                modifier = Modifier.size(44.dp)
+                                shadowElevation = 6.dp,
+                                border = BorderStroke(1.dp, GlassSpecHighlight),
+                                modifier = Modifier.size(46.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Canvas(modifier = Modifier.fillMaxSize()) {
-                                        val ringRadius = size.minDimension * 0.39f
-                                        drawCircle(
-                                            brush = Brush.radialGradient(
-                                                colors = listOf(
-                                                    GoldRingPure.copy(alpha = 0.28f),
-                                                    GoldRingPure.copy(alpha = 0.12f),
-                                                    Color.Transparent
-                                                ),
-                                                radius = ringRadius * 1.24f
-                                            ),
-                                            radius = ringRadius * 1.24f
-                                        )
-                                        drawCircle(
-                                            color = GoldRingPure,
-                                            radius = ringRadius,
-                                            style = Stroke(width = 1.6.dp.toPx())
-                                        )
-                                    }
-                                    Text(
-                                        text = "goal",
-                                        fontFamily = MontserratFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp,
-                                        letterSpacing = (-0.2).sp,
-                                        color = OasisGreen
-                                    )
-                                }
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_dailygoal_app_logo),
+                                    contentDescription = "DailyGoal Logo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
 
                             Column {
@@ -185,8 +169,10 @@ fun TodayScreen(
                                     text = "DAILYGOAL",
                                     fontFamily = MontserratFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 18.sp,
+                                    fontSize = 19.sp,
                                     letterSpacing = 1.2.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Box {
@@ -195,7 +181,9 @@ fun TodayScreen(
                                         fontFamily = MontserratFamily,
                                         fontWeight = FontWeight.Normal,
                                         fontSize = 11.sp,
-                                        letterSpacing = 0.9.sp,
+                                        letterSpacing = 0.8.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     // Subtle Oasis green swoop underline from reference photo
@@ -223,83 +211,91 @@ fun TodayScreen(
                             }
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // Liquid-glass EN / Hinglish pill toggle
-                            GlassCard(
-                                shape = RoundedCornerShape(50.dp),
-                                elevation = 4.dp,
-                                modifier = Modifier.testTag("language_toggle_pill")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    LanguageChip(
-                                        label = "EN",
-                                        selected = currentLanguage == AppLanguage.EN,
-                                        onClick = { onSelectLanguage(AppLanguage.EN) },
-                                        testTag = "lang_en_chip"
-                                    )
-                                    LanguageChip(
-                                        label = "Hinglish",
-                                        selected = currentLanguage == AppLanguage.HINGLISH,
-                                        onClick = { onSelectLanguage(AppLanguage.HINGLISH) },
-                                        testTag = "lang_hinglish_chip"
-                                    )
-                                }
-                            }
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                            GlassCard(
-                                shape = CircleShape,
-                                elevation = 4.dp
+                        GlassCard(
+                            shape = CircleShape,
+                            elevation = 4.dp
+                        ) {
+                            IconButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier.testTag("settings_button")
                             ) {
-                                IconButton(
-                                    onClick = onOpenSettings,
-                                    modifier = Modifier.testTag("settings_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Settings,
-                                        contentDescription = copy.settingsTitle,
-                                        tint = MaterialTheme.colorScheme.onBackground
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = copy.settingsTitle,
+                                    tint = MaterialTheme.colorScheme.onBackground
+                                )
                             }
                         }
                     }
 
-                    // Date & midnight reset pill
+                    // Date + midnight reset + EN/Hinglish switcher cleanly arranged without squeezing
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = DateLogic.formatTodayHeader(state.logicalToday),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = DateLogic.formatTodayHeader(state.logicalToday),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            GlassCard(
+                                shape = RoundedCornerShape(50.dp),
+                                elevation = 2.dp
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.NightsStay,
+                                        contentDescription = null,
+                                        tint = habitColors.amber,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = "${copy.resetsPrefix} ${DateLogic.formatResetHourLabel(state.settings.resetHour.toInt())} • ${state.resetCountdown}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // iOS 26/27 Liquid Glass segmented capsule toggle (recessed well + glowing active glass thumb)
                         GlassCard(
-                            shape = RoundedCornerShape(50.dp),
-                            elevation = 2.dp
+                            shape = RoundedCornerShape(50),
+                            containerColor = GlassRecessedTrack,
+                            elevation = 4.dp,
+                            modifier = Modifier.testTag("language_toggle_pill")
                         ) {
                             Row(
+                                modifier = Modifier.padding(3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.NightsStay,
-                                    contentDescription = null,
-                                    tint = habitColors.amber,
-                                    modifier = Modifier.size(13.dp)
+                                LanguageChip(
+                                    label = "EN",
+                                    selected = currentLanguage == AppLanguage.EN,
+                                    onClick = { onSelectLanguage(AppLanguage.EN) },
+                                    testTag = "lang_en_chip"
                                 )
-                                Text(
-                                    text = "${copy.resetsPrefix} ${DateLogic.formatResetHourLabel(state.settings.resetHour.toInt())} • ${state.resetCountdown}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                LanguageChip(
+                                    label = "Hinglish",
+                                    selected = currentLanguage == AppLanguage.HINGLISH,
+                                    onClick = { onSelectLanguage(AppLanguage.HINGLISH) },
+                                    testTag = "lang_hinglish_chip"
                                 )
                             }
                         }
@@ -459,16 +455,18 @@ private fun LanguageChip(
     val habitColors = LocalHabitColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50.dp),
-        color = if (selected) habitColors.good else Color.Transparent,
+        shape = RoundedCornerShape(50),
+        color = if (selected) GlassActiveThumb else Color.Transparent,
+        shadowElevation = if (selected) 4.dp else 0.dp,
+        border = if (selected) BorderStroke(1.dp, GlassSpecHighlight) else null,
         modifier = Modifier.testTag(testTag)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) habitColors.goodDeep else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
         )
     }
 }
@@ -486,7 +484,7 @@ private fun OasisHeroCard(
 ) {
     val habitColors = LocalHabitColors.current
     val animatedSweep by animateFloatAsState(
-        targetValue = (completionPercent / 100f).coerceIn(0f, 1f) * 300f,
+        targetValue = (completionPercent / 100f).coerceIn(0f, 1f) * 220f,
         animationSpec = spring(),
         label = "oasisSweep"
     )
@@ -514,7 +512,8 @@ private fun OasisHeroCard(
             Box(
                 modifier = Modifier
                     .width(168.dp)
-                    .height(196.dp),
+                    .height(196.dp)
+                    .clipToBounds(),
                 contentAlignment = Alignment.CenterStart
             ) {
                 val trackColor = habitColors.trackGreen
@@ -537,15 +536,17 @@ private fun OasisHeroCard(
                         size = arcSize,
                         style = Stroke(width = strokeW, cap = StrokeCap.Round)
                     )
-                    drawArc(
-                        color = arcColor,
-                        startAngle = -90f,
-                        sweepAngle = (animatedSweep * 0.72f).coerceAtLeast(10f),
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                    )
+                    if (animatedSweep > 1f) {
+                        drawArc(
+                            color = arcColor,
+                            startAngle = -110f,
+                            sweepAngle = animatedSweep.coerceIn(6f, 220f),
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                        )
+                    }
                 }
 
                 Column(
@@ -789,66 +790,79 @@ private fun DrinkingMlHabitCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
+                LiquidGlassPillButton(
                     onClick = { onAdjustMl(90) },
-                    shape = RoundedCornerShape(50.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White.copy(alpha = 0.94f),
-                        contentColor = MaterialTheme.colorScheme.onBackground
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp),
+                    containerColor = GlassActiveThumb,
+                    elevation = 5.dp,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("drink_plus_90_${habit.id}")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        tint = habitColors.goodDeep,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "90 ml",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = habitColors.goodDeep,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "90 ml",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                 }
 
-                Button(
+                LiquidGlassPillButton(
                     onClick = { onAdjustMl(180) },
-                    shape = RoundedCornerShape(50.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = habitColors.good,
-                        contentColor = Color.White
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp),
+                    containerColor = habitColors.good,
+                    accentBorderColor = GlassSpecHighlight,
+                    elevation = 6.dp,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("drink_plus_180_${habit.id}")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "180 ml",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "180 ml",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Section 2: Beer Section (330 ml Pint/Can & 650 ml Full Bottle)
-            Surface(
-                color = OasisPillSurface.copy(alpha = 0.78f),
-                shape = RoundedCornerShape(18.dp),
+            // Section 2: Beer Section (330 ml Pint/Can & 650 ml Full Bottle) inside recessed Liquid Glass tray
+            GlassCard(
+                containerColor = GlassRecessedTrack,
+                shape = RoundedCornerShape(20.dp),
+                elevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -874,56 +888,65 @@ private fun DrinkingMlHabitCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Button(
+                        LiquidGlassPillButton(
                             onClick = { onAdjustMl(330) },
-                            shape = RoundedCornerShape(50.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White.copy(alpha = 0.96f),
-                                contentColor = MaterialTheme.colorScheme.onBackground
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                            containerColor = GlassActiveThumb,
+                            elevation = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 54.dp)
                                 .testTag("beer_plus_330_${habit.id}")
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text(
                                     text = "+ 330 ml",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1
                                 )
                                 Text(
                                     text = copy.beerPintLabel,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
                                 )
                             }
                         }
 
-                        Button(
+                        LiquidGlassPillButton(
                             onClick = { onAdjustMl(650) },
-                            shape = RoundedCornerShape(50.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = habitColors.amberContainer,
-                                contentColor = Color(0xFF78350F)
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                            containerColor = habitColors.amberContainer.copy(alpha = 0.92f),
+                            accentBorderColor = GlassSpecHighlight,
+                            elevation = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 54.dp)
                                 .testTag("beer_plus_650_${habit.id}")
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text(
                                     text = "+ 650 ml",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF78350F),
+                                    maxLines = 1
                                 )
                                 Text(
                                     text = copy.beerBottleLabel,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF92400E)
+                                    color = Color(0xFF92400E),
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -1014,98 +1037,57 @@ private fun SmokingHabitCard(
             .fillMaxWidth()
             .testTag("smoking_card_${habit.id}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        when {
-                            !isOverLimit -> habitColors.goodContainer
-                            isDarkRed -> Color.White.copy(alpha = 0.18f)
-                            else -> Color.White.copy(alpha = 0.72f)
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SmokingRooms,
-                    contentDescription = null,
-                    tint = if (isDarkRed) Color.White else accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = habit.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (todayCount >= 10) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = primaryTextColor
-                )
-                Text(
-                    text = when {
-                        todayCount >= 10 -> copy.smokingDarkAlert
-                        isOverLimit -> "+$extraOverLimit ${copy.smokingOverPrefix}"
-                        else -> "$todayCount / $dailyLimit ${habit.unit} • ${copy.smokingLimitSuffix}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondaryTextColor,
-                    fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.SemiBold
-                )
-            }
-
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = onDecrement,
-                    enabled = todayCount > 0,
-                    modifier = Modifier.testTag("smoke_minus_${habit.id}")
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            when {
+                                !isOverLimit -> habitColors.goodContainer
+                                isDarkRed -> Color.White.copy(alpha = 0.18f)
+                                else -> Color.White.copy(alpha = 0.72f)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Remove,
-                        contentDescription = "Subtract 1 cigarette",
-                        tint = if (todayCount > 0) primaryTextColor else primaryTextColor.copy(alpha = 0.35f)
+                        imageVector = Icons.Rounded.SmokingRooms,
+                        contentDescription = null,
+                        tint = if (isDarkRed) Color.White else accent,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
-                Surface(
-                    color = if (isDarkRed) Color.Black.copy(alpha = 0.32f) else accent,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "$todayCount",
-                        fontFamily = SpaceGroteskFamily,
-                        fontWeight = dynamicWeight,
-                        fontSize = animatedFontSize.sp,
-                        lineHeight = (animatedFontSize + 4f).sp,
-                        color = Color.White,
-                        modifier = Modifier
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                            .testTag("smoking_count_text")
+                        text = habit.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (todayCount >= 10) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = primaryTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-
-                FilledIconButton(
-                    onClick = onIncrement,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (isDarkRed) Color.White else accent,
-                        contentColor = if (isDarkRed) SmokeRedDarkBg else Color.White
-                    ),
-                    modifier = Modifier.testTag("smoke_plus_${habit.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Log +1 cigarette"
+                    Text(
+                        text = when {
+                            todayCount >= 10 -> copy.smokingDarkAlert
+                            isOverLimit -> "+$extraOverLimit ${copy.smokingOverPrefix}"
+                            else -> "$todayCount / $dailyLimit ${habit.unit} • ${copy.smokingLimitSuffix}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryTextColor,
+                        fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.SemiBold
                     )
                 }
 
@@ -1119,6 +1101,67 @@ private fun SmokingHabitCard(
                         tint = secondaryTextColor,
                         modifier = Modifier.size(18.dp)
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "$todayCount / $dailyLimit ${habit.unit}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isOverLimit) FontWeight.Bold else FontWeight.Medium,
+                    color = secondaryTextColor
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = onDecrement,
+                        enabled = todayCount > 0,
+                        modifier = Modifier.testTag("smoke_minus_${habit.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Remove,
+                            contentDescription = "Subtract 1 cigarette",
+                            tint = if (todayCount > 0) primaryTextColor else primaryTextColor.copy(alpha = 0.35f)
+                        )
+                    }
+
+                    Surface(
+                        color = if (isDarkRed) Color.Black.copy(alpha = 0.32f) else accent,
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = "$todayCount",
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = dynamicWeight,
+                            fontSize = animatedFontSize.sp,
+                            lineHeight = (animatedFontSize + 4f).sp,
+                            color = Color.White,
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .testTag("smoking_count_text")
+                        )
+                    }
+
+                    FilledIconButton(
+                        onClick = onIncrement,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = if (isDarkRed) Color.White else accent,
+                            contentColor = if (isDarkRed) SmokeRedDarkBg else Color.White
+                        ),
+                        modifier = Modifier.testTag("smoke_plus_${habit.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Log +1 cigarette"
+                        )
+                    }
                 }
             }
         }
@@ -1153,84 +1196,46 @@ private fun GenericBadHabitCard(
             .fillMaxWidth()
             .testTag("bad_habit_card_${habit.id}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (isOverOrLogged) habitColors.badContainer else habitColors.goodContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (isOverOrLogged) Icons.Rounded.WarningAmber else Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = if (isOverOrLogged) habitColors.bad else habitColors.goodDeep,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = habit.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (todayCount == 0) copy.cleanSlate else "$todayCount ${habit.unit} / $dailyLimit",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isOverOrLogged) habitColors.bad else habitColors.goodDeep,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = onDecrement,
-                    enabled = todayCount > 0,
-                    modifier = Modifier.testTag("bad_minus_${habit.id}")
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isOverOrLogged) habitColors.badContainer else habitColors.goodContainer),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Remove,
-                        contentDescription = "Subtract 1 ${habit.unit}",
-                        tint = if (todayCount > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                        imageVector = if (isOverOrLogged) Icons.Rounded.WarningAmber else Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = if (isOverOrLogged) habitColors.bad else habitColors.goodDeep,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
-                Surface(
-                    color = if (isOverOrLogged) habitColors.bad else MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(10.dp)
-                ) {
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "$todayCount",
+                        text = habit.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (isOverOrLogged) Color.White else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-
-                FilledIconButton(
-                    onClick = onIncrement,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = habitColors.bad,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier.testTag("bad_plus_${habit.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Log +1 ${habit.unit}"
+                    Text(
+                        text = if (todayCount == 0) copy.cleanSlate else "$todayCount ${habit.unit} / $dailyLimit",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isOverOrLogged) habitColors.bad else habitColors.goodDeep,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -1244,6 +1249,55 @@ private fun GenericBadHabitCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = onDecrement,
+                        enabled = todayCount > 0,
+                        modifier = Modifier.testTag("bad_minus_${habit.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Remove,
+                            contentDescription = "Subtract 1 ${habit.unit}",
+                            tint = if (todayCount > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                        )
+                    }
+
+                    Surface(
+                        color = if (isOverOrLogged) habitColors.bad else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "$todayCount",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (isOverOrLogged) Color.White else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
+
+                    FilledIconButton(
+                        onClick = onIncrement,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = habitColors.bad,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.testTag("bad_plus_${habit.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Log +1 ${habit.unit}"
+                        )
+                    }
                 }
             }
         }

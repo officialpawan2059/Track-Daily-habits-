@@ -98,7 +98,8 @@ fun AddEditHabitSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = GlassWhiteStrong
+        containerColor = GlassWhiteStrong,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
         Column(
             modifier = Modifier
@@ -278,7 +279,7 @@ fun AddEditHabitSheet(
                     )
                 },
                 enabled = title.trim().isNotEmpty(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (habitType == HabitType.GOOD) habitColors.good else habitColors.bad,
                     contentColor = Color.White
@@ -329,7 +330,8 @@ fun SettingsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = GlassWhiteStrong
+        containerColor = GlassWhiteStrong,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
         Column(
             modifier = Modifier

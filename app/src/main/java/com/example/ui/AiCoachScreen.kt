@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,10 +28,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +51,8 @@ import com.example.core.copyFor
 import com.example.data.AiHabitSuggestion
 import com.example.data.HabitType
 import com.example.ui.theme.GlassCard
+import com.example.ui.theme.GlassSpecHighlight
+import com.example.ui.theme.LiquidGlassPillButton
 import com.example.ui.theme.LocalHabitColors
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -89,8 +90,9 @@ fun AiCoachScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+                .widthIn(max = 680.dp)
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "coach_header") {
@@ -172,35 +174,50 @@ fun AiCoachScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Button(
-                            onClick = { onAskGemini(promptText) },
-                            enabled = promptText.isNotBlank() && aiState !is AiSuggestionsUiState.Loading,
-                            shape = RoundedCornerShape(50.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = habitColors.good,
-                                contentColor = Color.White
-                            ),
+                        val canAsk = promptText.isNotBlank() && aiState !is AiSuggestionsUiState.Loading
+                        LiquidGlassPillButton(
+                            onClick = { if (canAsk) onAskGemini(promptText) },
+                            containerColor = if (canAsk) habitColors.good else habitColors.good.copy(alpha = 0.45f),
+                            accentBorderColor = GlassSpecHighlight,
+                            elevation = if (canAsk) 6.dp else 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .heightIn(min = 50.dp)
                                 .testTag("ask_gemini_button")
                         ) {
-                            if (aiState is AiSuggestionsUiState.Loading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                    color = Color.White
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(copy.coachLoadingBtn)
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(copy.coachSuggestBtn)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (aiState is AiSuggestionsUiState.Loading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color.White
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = copy.coachLoadingBtn,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = copy.coachSuggestBtn,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White
+                                    )
+                                }
                             }
                         }
                     }
@@ -347,26 +364,36 @@ private fun SuggestionCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            FilledTonalButton(
-                onClick = onAdd,
-                enabled = !isAdded,
-                shape = RoundedCornerShape(50.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = if (isAdded) habitColors.goodContainer else accent.copy(alpha = 0.14f),
-                    contentColor = if (isAdded) habitColors.goodDeep else accent
-                ),
+            LiquidGlassPillButton(
+                onClick = { if (!isAdded) onAdd() },
+                containerColor = if (isAdded) habitColors.goodContainer else accent.copy(alpha = 0.16f),
+                accentBorderColor = accent.copy(alpha = 0.55f),
+                elevation = if (isAdded) 0.dp else 3.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("add_suggestion_${suggestion.title}")
             ) {
-                Icon(
-                    imageVector = if (isAdded) Icons.Rounded.Check else Icons.Rounded.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = if (isAdded) copy.addedToTracker else copy.addToHabits)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (isAdded) Icons.Rounded.Check else Icons.Rounded.Add,
+                        contentDescription = null,
+                        tint = if (isAdded) habitColors.goodDeep else accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isAdded) copy.addedToTracker else copy.addToHabits,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isAdded) habitColors.goodDeep else accent
+                    )
+                }
             }
         }
     }

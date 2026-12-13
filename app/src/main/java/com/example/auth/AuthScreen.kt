@@ -1,7 +1,7 @@
 package com.example.auth
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,8 +28,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -55,14 +53,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.ui.theme.GlassCard
-import com.example.ui.theme.GoldRingPure
+import com.example.ui.theme.GlassSpecHighlight
+import com.example.ui.theme.LiquidGlassPillButton
 import com.example.ui.theme.LocalHabitColors
 import com.example.ui.theme.MontserratFamily
-import com.example.ui.theme.OasisGreen
 import com.example.ui.theme.WhiteGlassBackdrop
 
 @Composable
@@ -112,45 +109,20 @@ fun AuthScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Full pure-white logo, no blue border, thin glowing golden ring, light green 'goal'
+                    // User's custom 3D Liquid Glass Calendar App Logo
                     Surface(
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(16.dp),
                         color = Color.White,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(50.dp)
+                        shadowElevation = 6.dp,
+                        border = BorderStroke(1.dp, GlassSpecHighlight),
+                        modifier = Modifier.size(52.dp)
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val ringRadius = size.minDimension * 0.39f
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            GoldRingPure.copy(alpha = 0.28f),
-                                            GoldRingPure.copy(alpha = 0.14f),
-                                            Color.Transparent
-                                        ),
-                                        radius = ringRadius * 1.24f
-                                    ),
-                                    radius = ringRadius * 1.24f
-                                )
-                                drawCircle(
-                                    color = GoldRingPure,
-                                    radius = ringRadius,
-                                    style = Stroke(width = 1.7.dp.toPx())
-                                )
-                            }
-                            Text(
-                                text = "goal",
-                                fontFamily = MontserratFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                letterSpacing = (-0.2).sp,
-                                color = OasisGreen
-                            )
-                        }
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_dailygoal_app_logo),
+                            contentDescription = "DailyGoal Logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                     Text(
                         text = stringResource(R.string.app_name),
@@ -253,8 +225,10 @@ fun AuthScreen(
                     }
                 }
 
-                Button(
+                val canSignIn = !isSigningIn && !isCheckingSession
+                LiquidGlassPillButton(
                     onClick = {
+                        if (!canSignIn) return@LiquidGlassPillButton
                         errorMessage = null
                         isSigningIn = true
                         onGoogleSignInClicked(
@@ -274,33 +248,40 @@ fun AuthScreen(
                             }
                         )
                     },
-                    enabled = !isSigningIn && !isCheckingSession,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = habitColors.good,
-                        contentColor = Color.White
-                    ),
+                    containerColor = if (canSignIn) habitColors.good else habitColors.good.copy(alpha = 0.65f),
+                    accentBorderColor = GlassSpecHighlight,
+                    elevation = 10.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("google_sign_in_button")
                 ) {
-                    if (isSigningIn || isCheckingSession) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.5.dp,
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = if (isCheckingSession) "Checking session..." else "Signing in...",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.sign_in_with_google),
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isSigningIn || isCheckingSession) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.5.dp,
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = if (isCheckingSession) "Checking session..." else "Signing in...",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.sign_in_with_google),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }

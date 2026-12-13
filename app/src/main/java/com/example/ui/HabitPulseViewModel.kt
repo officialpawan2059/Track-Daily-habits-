@@ -186,6 +186,10 @@ class HabitPulseViewModel(
         }
     }
 
+    fun refreshClock() {
+        _nowMillis.value = System.currentTimeMillis()
+    }
+
     fun clearBanner() {
         _bannerMessage.value = null
     }
